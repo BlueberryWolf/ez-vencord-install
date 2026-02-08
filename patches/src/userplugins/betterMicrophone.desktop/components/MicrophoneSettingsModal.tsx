@@ -19,7 +19,8 @@
 import { Flex } from "@components/Flex";
 import { Switch } from "@webpack/common";
 import { ModalSize } from "@utils/modal";
-import { Card, Forms, Select, Slider, TextInput, useEffect, useState } from "@webpack/common";
+import { Card } from "@components/Card";
+import { Forms, Select, Slider, TextInput, useEffect, useState } from "@webpack/common";
 import { SelectOption } from "@webpack/types";
 
 import {

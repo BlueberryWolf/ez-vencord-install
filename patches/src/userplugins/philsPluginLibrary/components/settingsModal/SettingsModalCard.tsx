@@ -17,7 +17,8 @@
 */
 
 import { Switch } from "@webpack/common";
-import { Card, Forms } from "@webpack/common";
+import { Forms } from "@webpack/common";
+import { Card } from "@components/Card";
 import React from "react";
 
 export interface SettingsModalItemProps extends Pick<React.ComponentProps<"div">,

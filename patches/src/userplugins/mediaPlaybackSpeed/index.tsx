@@ -12,7 +12,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { makeRange } from "@utils/types";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
-import { ContextMenuApi, FluxDispatcher, Heading, Menu, React, Tooltip, useEffect } from "@webpack/common";
+import { ContextMenuApi, FluxDispatcher, Forms, Menu, React, Tooltip, useEffect } from "@webpack/common";
 import { RefObject } from "react";
 
 import SpeedIcon from "./components/SpeedIcon";
@@ -28,9 +28,7 @@ const settings = definePluginSettings({
         type: OptionType.COMPONENT,
         description: "",
         component() {
-            return <Heading variant="heading-lg/bold" selectable={false}>
-                Default playback speeds
-            </Heading>;
+            return <Forms.FormTitle>Default playback speeds</Forms.FormTitle>;
         }
     },
     defaultVoiceMessageSpeed: {

@@ -65,29 +65,53 @@ let history: HistoryData[] = [];
 
 const padNumber = (n: number) => n.toString().padStart(2, "0");
 
-export function retrieveHistoryData({ userId, channelId, oldChannelId }: VoiceState): HistoryRetrievedData {
+export function retrieveHistoryData({ userId, channelId, newChannelId, type }: HistoryData): HistoryRetrievedData {
     const myGuildId = SelectedGuildStore.getGuildId();
     const myId = UserStore.getCurrentUser().id;
     const isMe = userId === myId;
 
-    const user = UserStore.getUser(isMe ? myId : userId).username;
-    const displayName = user && ((UserStore.getUser(userId) as any).globalName ?? user);
+    const userObj = UserStore.getUser(isMe ? myId : userId);
+    const user = userObj?.username;
+    const displayName = user && ((userObj as any)?.globalName ?? user);
     const nickname = user && (GuildMemberStore.getNick(myGuildId, userId) ?? user);
-    const newChannel = channelId ? ChannelStore.getChannel(channelId).name : undefined;
-    const oldChannel = oldChannelId ? ChannelStore.getChannel(oldChannelId).name : undefined;
-    const guildName = GuildStore.getGuild(ChannelStore.getChannel(channelId! ?? oldChannelId!).guild_id).name;
-    const avatarUrl = UserStore.getUser(isMe ? myId : userId).getAvatarURL();
-    const typeString = !channelId ? "left" : oldChannelId ? "moved to" : "joined";
+    const newChannel = newChannelId ? ChannelStore.getChannel(newChannelId)?.name : undefined;
+    const oldChannel = channelId ? ChannelStore.getChannel(channelId)?.name : undefined;
+    const avatarUrl = userObj?.getAvatarURL?.() ?? "";
+    
+    let guildName = "Unknown Server";
+    try {
+        const channelObj = newChannel ?? oldChannel;
+        if (channelObj?.guild_id) {
+            guildName = GuildStore.getGuild(channelObj.guild_id)?.name ?? "Unknown Server";
+        }
+    } catch (e) {
+        pluginLogger.warn("Failed to get guild name:", e);
+    }
+    
+    const typeString = type === ActivityType.DISCONNECTED ? "left" : type === ActivityType.MOVED ? "moved to" : "joined";
 
     return {
-        username: displayName,
-        displayName: nickname,
-        channelName: newChannel,
-        oldChannelName: oldChannel,
+        username: displayName ?? "Unknown User",
+        displayName: nickname ?? "Unknown User",
+        channelName: newChannel ?? "Unknown Channel",
+        oldChannelName: oldChannel ?? (channelId ? "Unknown Channel" : undefined),
         guildName: guildName,
         avatarUrl: avatarUrl,
         typeString: typeString
     };
+}
+
+export function retrieveNotificationData({ userId, channelId, oldChannelId }: VoiceState): HistoryRetrievedData {
+    const historyData: HistoryData = {
+        userId,
+        channelId: oldChannelId,
+        newChannelId: channelId,
+        guildId: SelectedGuildStore.getGuildId(),
+        timestamp: Date.now(),
+        type: !channelId ? ActivityType.DISCONNECTED : oldChannelId ? ActivityType.MOVED : ActivityType.CONNECTED
+    };
+    
+    return retrieveHistoryData(historyData);
 }
 
 export function formatTimestamp(time: number) {
@@ -121,7 +145,7 @@ async function createHistoryData(state: VoiceState) {
 
     history.push({
         userId: userId,
-        channelId: oldChannelId ?? channelId,
+        channelId: oldChannelId,
         newChannelId: channelId,
         guildId: SelectedGuildStore.getGuildId(),
         timestamp: Date.now(),
@@ -209,13 +233,14 @@ export default definePlugin({
                 if (channelId !== myChannelId && oldChannelId !== myChannelId) continue;
                 if (!(channelId !== oldChannelId)) continue;
 
-                const { username, displayName, channelName, oldChannelName, guildName } = retrieveHistoryData(state);
+                const { username, displayName, channelName, oldChannelName, guildName } =
+                    retrieveNotificationData(state);
                 const message = `${isMe ? "You" : `${username} (${displayName})`} ${!channelId ? "left" : oldChannelId ? "moved to" : "joined"} '${channelId ? channelName : oldChannelId ? oldChannelName : "N/A"}' ${oldChannelId && channelId && !isMe ? `from ${oldChannelName} in server '${guildName}'` : `in server ${guildName}`} at ${formatTimestamp(time)}`;
 
                 showNotification({
                     title: "Who The Hell Was That?",
                     body: message,
-                    icon: UserStore.getUser(userId).avatar
+                    icon: UserStore.getUser(userId)?.avatar
                 });
 
                 pluginLogger.info(state);
